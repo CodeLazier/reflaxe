@@ -92,7 +92,7 @@ class ModuleUsageTracker {
 				}
 			}
 			case TAbstract(abRef): {
-				addUsedType(abRef.get().type);
+				addUsedType(reflaxe.helpers.ModuleTypeHelper.getAbstract(abRef).type);
 			}
 			case _:
 		}

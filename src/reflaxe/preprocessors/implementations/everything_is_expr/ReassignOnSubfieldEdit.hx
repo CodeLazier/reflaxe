@@ -214,7 +214,7 @@ class ReassignOnSubfieldEdit {
 	static function getClassTypeInfo(type: Type): Array<Dynamic> {
 		return switch(type) {
 			case TInst(clsRef, params): ([clsRef, params] : Array<Dynamic>);
-			case TAbstract(absRef, params): ([getClassTypeInfo(absRef.get().type)[0], params] : Array<Dynamic>);
+			case TAbstract(absRef, params): ([getClassTypeInfo(reflaxe.helpers.ModuleTypeHelper.getAbstract(absRef).type)[0], params] : Array<Dynamic>);
 			case _: throw "Impossible";
 		}
 	}

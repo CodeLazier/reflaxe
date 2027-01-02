@@ -17,12 +17,38 @@ using reflaxe.helpers.NameMetaHelper;
 	`ModuleType` declaration classes.
 **/
 class ModuleTypeHelper {
+	static var abstractTypeCache: Map<String, AbstractType> = [];
+
+	/**
+		Returns the `AbstractType` for `absRef`, caching the result per compilation
+		to avoid repeatedly marshalling large abstract definitions (e.g. those with
+		many `@:op` / `@:from` / `@:to` fields) across the macro boundary.
+	**/
+	public static function getAbstract(absRef: Ref<AbstractType>): AbstractType {
+		final key = absRef.toString();
+		final cached = abstractTypeCache.get(key);
+		if(cached != null) {
+			return cached;
+		}
+		final abs = absRef.get();
+		abstractTypeCache.set(key, abs);
+		return abs;
+	}
+
+	/**
+		Clears the cached `AbstractType` lookups. Called around each compilation
+		so compilation server runs never see stale type data.
+	**/
+	public static function clearAbstractCache(): Void {
+		abstractTypeCache = [];
+	}
+
 	public static function getCommonData(type: ModuleType): BaseType {
 		return switch(type) {
 			case TClassDecl(c): c.get();
 			case TEnumDecl(e): e.get();
 			case TTypeDecl(t): t.get();
-			case TAbstract(a): a.get();
+			case TAbstract(a): getAbstract(a);
 		}
 	}
 

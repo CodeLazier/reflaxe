@@ -253,6 +253,8 @@ class ReflectCompiler {
 	}
 
 	static function useCompiler(compiler: BaseCompiler) {
+		ModuleTypeHelper.clearAbstractCache();
+
 		// Copy over types provided by Haxe compiler
 		final moduleTypes = compiler.filterTypes(haxeProvidedModuleTypes != null ? haxeProvidedModuleTypes.copy() : []);
 
@@ -286,6 +288,7 @@ class ReflectCompiler {
 		// Generate files
 		generateFiles(compiler);
 		compiler.onOutputComplete();
+		ModuleTypeHelper.clearAbstractCache();
 	}
 
 	/**
