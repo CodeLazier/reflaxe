@@ -42,7 +42,7 @@ class RemoveLocalVariableAliasesImpl {
 	function isCopyType(t: Type): Bool {
 		final innerType = Context.followWithAbstracts(t);
 		return switch(innerType) {
-			case TAbstract(_.get() => abs, []): abs.hasMeta(":runtimeValue");
+			case TAbstract(absRef, []): reflaxe.helpers.ModuleTypeHelper.getAbstract(absRef).hasMeta(":runtimeValue");
 			case _ if(innerType.getMeta().maybeHas(":copyValue")): true;
 			case _ if(innerType.isString()): true;
 			case _: false;

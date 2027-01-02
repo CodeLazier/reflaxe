@@ -223,7 +223,7 @@ class RemoveTemporaryVariablesImpl {
 		// Check if type has `@:avoidTemporaries`.
 		final isAvoidTemporariesType = switch(tvar.t) {
 			case TInst(clsRef, _): clsRef.get().hasMeta(Meta.AvoidTemporaries);
-			case TAbstract(absRef, _): absRef.get().hasMeta(Meta.AvoidTemporaries);
+			case TAbstract(absRef, _): reflaxe.helpers.ModuleTypeHelper.getAbstract(absRef).hasMeta(Meta.AvoidTemporaries);
 			case TEnum(enmRef, _): enmRef.get().hasMeta(Meta.AvoidTemporaries);
 			case _: false;
 		}

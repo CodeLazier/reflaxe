@@ -84,7 +84,7 @@ class TypeHelper {
 			case TClassDecl(c): TInst(c, extractParamTypes(c.get().params));
 			case TEnumDecl(e): TEnum(e, extractParamTypes(e.get().params));
 			case TTypeDecl(t): TType(t, extractParamTypes(t.get().params));
-			case TAbstract(a): TAbstract(a, extractParamTypes(a.get().params));
+			case TAbstract(a): TAbstract(a, extractParamTypes(ModuleTypeHelper.getAbstract(a).params));
 		}
 	}
 
@@ -138,8 +138,9 @@ class TypeHelper {
 	}
 
 	public static function equals(type: Type, other: Type): Bool {
+		if(Std.string(type) == Std.string(other)) return true;
 		if(isNumberType(type) && isNumberType(other)) return true;
-		return Std.string(type) == Std.string(other);
+		return false;
 	}
 
 	public static function getMeta(type: Type): Null<MetaAccess> {
@@ -147,7 +148,7 @@ class TypeHelper {
 			case TInst(c, _): c.get().meta;
 			case TEnum(e, _): e.get().meta;
 			case TType(t, _): t.get().meta;
-			case TAbstract(a, _): a.get().meta;
+			case TAbstract(a, _): ModuleTypeHelper.getAbstract(a).meta;
 			case TLazy(f): getMeta(f());
 			case TMono(t): {
 				final type = t.get();
@@ -266,7 +267,7 @@ class TypeHelper {
 	public static function isVoid(t: Type): Bool {
 		return switch(t) {
 			case TAbstract(absRef, []): {
-				absRef.get().name == "Void";
+				absRef.toString() == "Void" && ModuleTypeHelper.getAbstract(absRef).name == "Void";
 			}
 			case _: false;
 		}
@@ -277,7 +278,10 @@ class TypeHelper {
 	**/
 	public static function isBool(t: Type): Bool {
 		return switch(t) {
-			case TAbstract(_.get() => abs, []) if(abs.module == "StdTypes" && abs.name == "Bool"): true;
+			case TAbstract(absRef, []) if(absRef.toString() == "Bool"): {
+				final abs = ModuleTypeHelper.getAbstract(absRef);
+				abs.module == "StdTypes" && abs.name == "Bool";
+			}
 			case _: false;
 		}
 	}
@@ -287,7 +291,10 @@ class TypeHelper {
 	**/
 	public static function isInt(t: Type): Bool {
 		return switch(t) {
-			case TAbstract(_.get() => abs, []) if(abs.module == "StdTypes" && abs.name == "Int"): true;
+			case TAbstract(absRef, []) if(absRef.toString() == "Int"): {
+				final abs = ModuleTypeHelper.getAbstract(absRef);
+				abs.module == "StdTypes" && abs.name == "Int";
+			}
 			case _: false;
 		}
 	}
@@ -297,7 +304,10 @@ class TypeHelper {
 	**/
 	public static function isFloat(t: Type): Bool {
 		return switch(t) {
-			case TAbstract(_.get() => abs, []) if(abs.module == "StdTypes" && abs.name == "Float"): true;
+			case TAbstract(absRef, []) if(absRef.toString() == "Float"): {
+				final abs = ModuleTypeHelper.getAbstract(absRef);
+				abs.module == "StdTypes" && abs.name == "Float";
+			}
 			case _: false;
 		}
 	}
@@ -326,8 +336,13 @@ class TypeHelper {
 	public static function isPrimitive(t: Type): Bool {
 		return switch(t) {
 			case TAbstract(abTypeRef, []): {
-				final abType = abTypeRef.get();
-				abType.module == "StdTypes" && (abType.name == "Int" || abType.name == "Float" || abType.name == "Bool");
+				switch(abTypeRef.toString()) {
+					case "Int" | "Float" | "Bool": {
+						final abType = ModuleTypeHelper.getAbstract(abTypeRef);
+						abType.module == "StdTypes" && (abType.name == "Int" || abType.name == "Float" || abType.name == "Bool");
+					}
+					case _: false;
+				}
 			}
 			case _: false;
 		}
@@ -339,11 +354,16 @@ class TypeHelper {
 	public static function isNumberType(t: Type): Bool {
 		return switch(t) {
 			case TAbstract(abTypeRef, []): {
-				final abType = abTypeRef.get();
-				if(abType.module == "StdTypes") {
-					(abType.name == "Int" || abType.name == "Float" || abType.name == "Single");
-				} else {
-					(abType.module == "UInt" && abType.name == "UInt");
+				switch(abTypeRef.toString()) {
+					case "Int" | "Float" | "Single" | "UInt": {
+						final abType = ModuleTypeHelper.getAbstract(abTypeRef);
+						if(abType.module == "StdTypes") {
+							(abType.name == "Int" || abType.name == "Float" || abType.name == "Single");
+						} else {
+							(abType.module == "UInt" && abType.name == "UInt");
+						}
+					}
+					case _: false;
 				}
 			}
 			case _: false;
@@ -356,7 +376,7 @@ class TypeHelper {
 	public static function isAny(t: Type): Bool {
 		return switch(t) {
 			case TAbstract(absRef, []): {
-				absRef.get().name == "Any";
+				absRef.toString() == "Any" && ModuleTypeHelper.getAbstract(absRef).name == "Any";
 			}
 			case _: false;
 		}
@@ -368,7 +388,7 @@ class TypeHelper {
 	public static function isNull(t: Type): Bool {
 		return switch(t) {
 			case TAbstract(absRef, params) if(params.length == 1): {
-				absRef.get().name == "Null";
+				ModuleTypeHelper.getAbstract(absRef).name == "Null";
 			}
 			case _: false;
 		}
@@ -453,9 +473,13 @@ class TypeHelper {
 	public static function getClassParameter(t: Type): Null<ModuleType> {
 		return switch(t) {
 			case TAbstract(absRef, [param]): {
-				final abs = absRef.get();
-				if(abs.name == "Class" && abs.module == "Class" && abs.pack.length == 0) {
-					toModuleType(param);
+				if(absRef.toString() == "Class") {
+					final abs = ModuleTypeHelper.getAbstract(absRef);
+					if(abs.name == "Class" && abs.module == "Class" && abs.pack.length == 0) {
+						toModuleType(param);
+					} else {
+						null;
+					}
 				} else {
 					null;
 				}
@@ -498,9 +522,13 @@ class TypeHelper {
 	public static function unwrapNullType(t: Type): Null<Type> {
 		return switch(t) {
 			case TAbstract(absRef, params) if(params.length == 1): {
-				final abs = absRef.get();
-				if(abs.name == "Null" && abs.pack.length == 0) {
-					params[0];
+				if(absRef.toString() == "Null") {
+					final abs = ModuleTypeHelper.getAbstract(absRef);
+					if(abs.name == "Null" && abs.pack.length == 0) {
+						params[0];
+					} else {
+						null;
+					}
 				} else {
 					null;
 				}
@@ -553,7 +581,7 @@ class TypeHelper {
 			}
 			#end
 			case TAbstract(absRef, _): {
-				absRef.get().hasMeta(":multiType");
+				ModuleTypeHelper.getAbstract(absRef).hasMeta(":multiType");
 			}
 			case _: false;
 		}
@@ -618,7 +646,8 @@ class TypeHelper {
 			case TType(_.get() => defType, params): {
 				TypeTools.applyTypeParameters(defType.type, defType.params, params);
 			}
-			case TAbstract(_.get() => absType, params): {
+			case TAbstract(absRef, params): {
+				final absType = ModuleTypeHelper.getAbstract(absRef);
 				TypeTools.applyTypeParameters(absType.type, absType.params, params);
 			}
 			#end
